@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kantor Agen Voxel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful game studio that still behaves like a serious work tool
+   IDEA: a Minecraft-style office diorama watched through a game HUD
+   PICTURE: live voxel office, seven blocky agents who walk, brief and type
+   COLOUR and TYPE: deepslate night panels, oak wood + diamond cyan accent; Pixelify Sans + Nunito Sans
+   LAYOUT: scene and output on the left, command HUD on the right; stacked on phone */
+:root{color-scheme:dark;--bg:#121419;--p1:#1c1f26;--p2:#252932;--p3:#2f3440;--line:#3a4050;--ink:#eef0f4;--mute:#a2aabb;--oak:#d39a55;--dia:#5ce3d8;--red:#ff6b5b;--ok:#7fd36b}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-family:"Pixelify Sans","Nunito Sans",monospace;font-weight:700;letter-spacing:.01em}
+button,select,textarea,input{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px max(2vw,14px);border-bottom:2px solid #000;background:linear-gradient(#1b1e25,#16181e)}
+.logo{width:34px;height:34px;flex:none;image-rendering:pixelated}
+.top h1{font-size:26px;margin:0;line-height:1.05}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid #000;background:var(--p2);font-size:14px;box-shadow:inset -2px -2px 0 rgba(0,0,0,.35),inset 2px 2px 0 rgba(255,255,255,.07)}
+.dot{width:10px;height:10px;flex:none;background:var(--mute);box-shadow:0 0 0 2px #000}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;gap:14px;padding:14px max(2vw,14px) 28px;max-width:1500px;margin:0 auto}
+.stage{grid-column:1;grid-row:1}
+.out{grid-column:1;grid-row:2;align-self:start}
+.top>.ttl{flex:1 1 220px}
+.hud{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column;gap:14px}
+.box{background:var(--p1);border:2px solid #000;box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.05)}
+.scene{position:relative;height:clamp(380px,62vh,640px);overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a3346,#11141b 75%);border:2px solid #000}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.scene canvas:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:4px;will-change:transform}
+.name{display:flex;align-items:center;gap:6px;padding:2px 8px;background:rgba(10,12,16,.82);border:2px solid #000;font:600 13px/1.3 "Pixelify Sans",monospace;white-space:nowrap}
+.name i{width:8px;height:8px;display:block}
+.bub{max-width:220px;padding:6px 9px;background:#f4f1e8;color:#1b1d22;border:2px solid #000;font:700 13px/1.35 "Nunito Sans",sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.45);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;text-align:center;overflow-wrap:anywhere}
+.bub.on{opacity:1;transform:none}
+.cam{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hint{position:absolute;left:10px;bottom:10px;font-size:13px;color:#c9cfdb;background:rgba(10,12,16,.7);padding:4px 8px;border:2px solid #000}
+.err3d{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:2px solid #000;background:var(--p3);cursor:pointer;font-weight:700;font-size:15px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.09)}
+.btn:hover{background:#3a4152}
+.btn:active{box-shadow:inset 3px 3px 0 rgba(0,0,0,.35)}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:13px}
+.btn.go{background:#2e8f86;color:#fff}.btn.go:hover{background:#36a59a}
+.btn.stop{background:#a8392e;color:#fff}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--dia);outline-offset:2px}
+.sec{padding:14px}
+.sec h2{font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sec h2 small{margin-left:auto;font:600 13px "Nunito Sans";color:var(--mute)}
+textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;background:#0f1116;border:2px solid #000;font-size:16px;line-height:1.45}
+select{width:100%;min-height:44px;padding:8px 10px;background:#0f1116;border:2px solid #000;font-size:16px}
+label.lb{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:5px 9px;border:2px solid #000;background:var(--p2);font-size:13px;cursor:pointer;min-height:32px}
+.chip:hover{background:var(--p3)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.row .grow{flex:1}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:#2e8f86}
+.roster{display:flex;flex-direction:column;gap:6px}
+.ag{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 9px;background:var(--p2);border:2px solid #000;cursor:pointer;text-align:left;width:100%}
+.ag:hover{background:var(--p3)}
+.ag.sel{outline:2px solid var(--dia)}
+.ag canvas{width:34px;height:34px;image-rendering:pixelated;border:2px solid #000}
+.ag b{display:block;font-size:15px;line-height:1.2}
+.ag .txt{display:block}.ag .txt>span{display:block;font-size:13px;color:var(--mute);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-style:normal;font:600 13px "Pixelify Sans",monospace;padding:2px 7px;border:2px solid #000;background:#14161b;white-space:nowrap}
+.st.work{color:#0b1412;background:var(--dia)}
+.st.walk{color:#1d1406;background:var(--oak)}
+.st.done{color:#0d1a09;background:var(--ok)}
+.out .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 14px 0}
+.out .head h2{font-size:20px;margin:0}
+.out .head .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.task{padding:4px 14px 0;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:6px;padding:10px 14px 0;overflow-x:auto}
+.tab{flex:none;padding:6px 10px;border:2px solid #000;background:var(--p2);font-size:13px;font-weight:700;cursor:pointer;display:flex;gap:6px;align-items:center;min-height:36px}
+.tab.on{background:#0f1116;border-bottom-color:#0f1116}
+.tab i{width:8px;height:8px;display:block}
+.doc{margin:0 14px 14px;padding:16px 18px;background:#0f1116;border:2px solid #000;min-height:220px;max-height:640px;overflow:auto;font-size:16px;line-height:1.65}
+.doc h3{font-size:20px;margin:18px 0 6px;color:#fff}.doc h4{font-size:17px;margin:14px 0 4px;color:#fff}
+.doc h3:first-child,.doc h4:first-child,.doc p:first-child{margin-top:0}
+.doc p{margin:0 0 10px;max-width:75ch}
+.doc ul,.doc ol{margin:0 0 10px;padding-left:22px}
+.doc code{background:#232733;padding:1px 5px;font-size:14px;overflow-wrap:anywhere}
+.doc pre{background:#191c24;border:2px solid #000;padding:10px 12px;overflow-x:auto}
+.doc pre code{background:none;padding:0}
+.doc blockquote{margin:0 0 12px;padding:6px 12px;border-left:4px solid var(--oak);color:var(--mute);background:#151820}
+.doc hr{border:0;border-top:2px dashed var(--line);margin:14px 0}
+.doc table{border-collapse:collapse;font-size:14px;margin:0 0 12px}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.doc th{background:#1d2129}
+.doc .scroll{overflow-x:auto}
+.empty{color:var(--mute)}
+.empty b{color:var(--ink)}
+.caret::after{content:"▌";color:var(--dia);animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.hi{padding:8px 10px;background:var(--p2);border:2px solid #000;text-align:left;cursor:pointer;width:100%}
+.hi:hover{background:var(--p3)}
+.hi b{display:block;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi span{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:#f4f1e8;color:#16181d;border:2px solid #000;padding:8px 14px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:9;box-shadow:3px 3px 0 #000}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(max-width:1020px){.grid{grid-template-columns:minmax(0,1fr)}.stage,.out,.hud{grid-column:1;grid-row:auto}.hud{order:2}.out{order:3}.stage{order:1}}
+@media(max-width:600px){.name span{display:none}.name{padding:3px 4px}.top h1{font-size:22px}.scene{height:380px}.hint{display:none}.pill{margin-left:0}.doc{padding:12px}}
+@media(prefers-reduced-motion:reduce){.bub{transition:none}.caret::after{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <canvas class="logo" id="logo" width="16" height="16" aria-hidden="true"></canvas>
+  <div class="ttl">
+    <h1>Kantor Agen</h1>
+    <p>Tujuh agen AI bergaya voxel, siap mengerjakan tugasmu</p>
+  </div>
+  <div class="pill" id="aiPill"><span class="dot" id="aiDot"></span><span id="aiTxt">Memeriksa AI…</span></div>
+</header>
+
+<main class="grid">
+  <section class="stage">
+    <div class="scene" id="scene">
+      <div id="labels"></div>
+      <div class="hint">Seret untuk memutar · scroll untuk zoom · klik karakter</div>
+      <div class="cam">
+        <button class="btn sm" id="camReset" type="button">Tampilan kantor</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="hud">
+    <div class="box sec">
+      <h2>Beri tugas</h2>
+      <textarea id="task" placeholder="Contoh: Buatkan naskah YouTube Shorts 60 detik tentang letusan Krakatau 1883, gaya dramatis dengan hook kuat"></textarea>
+      <label class="lb" for="assignee">Dikerjakan oleh</label>
+      <select id="assignee"></select>
+      <label class="chk"><input type="checkbox" id="useCtx"> Lanjutkan / revisi dari hasil terakhir</label>
+      <div class="chips" id="chips"></div>
+      <div class="row">
+        <button class="btn go grow" id="send" type="button">Kirim ke tim</button>
+        <button class="btn stop" id="stop" type="button" hidden>Hentikan</button>
+      </div>
+      <p class="note">Ctrl/⌘ + Enter untuk kirim.</p>
+    </div>
+
+    <div class="box sec">
+      <h2>Tim <small id="teamSum">7 agen</small></h2>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div class="box sec">
+      <h2>Riwayat <small>tersimpan di browser ini</small></h2>
+      <div class="hist" id="hist"></div>
+    </div>
+  </aside>
+
+  <section class="out box">
+    <div class="head">
+      <h2>Hasil kerja</h2>
+      <div class="acts">
+        <button class="btn sm" id="copy" type="button" disabled>Salin</button>
+        <button class="btn sm" id="dl" type="button" disabled hidden>Unduh .md</button>
+      </div>
+    </div>
+    <div class="task" id="jobTitle"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="doc" id="doc">
+      <div class="empty">
+        <p><b>Belum ada tugas.</b> Tulis permintaan di panel kanan, atau pilih salah satu contoh. Pilih <b>Otomatis</b> agar Direktur Arka memilih agen yang paling cocok dan menyusun alurnya, atau tunjuk satu agen langsung.</p>
+        <p>Kamu akan melihat Arka berjalan ke meja agen untuk briefing, agen mengetik di komputernya, lalu menyerahkan hasil ke rekan berikutnya. Teks hasil muncul di sini secara langsung.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- data ---------- */
+const AG=[
+ {id:'arka',name:'Arka',role:'Direktur',skill:'memahami permintaan, memilih agen, menyusun alur kerja dan rencana tim',shirt:'#2c3f66',pants:'#1d2433',hair:'#2a1b12',skin:'#e2ad80',tie:'#c9463d',
+  persona:'Kamu memimpin tim, berpikir strategis, dan menulis rencana kerja yang jelas dan bisa langsung dijalankan.'},
+ {id:'nara',name:'Nara',role:'Penulis Naskah',skill:'naskah video YouTube/Shorts/TikTok, cerita, dialog, voiceover, storyboard',shirt:'#b8433a',pants:'#3a2f2a',hair:'#14100e',skin:'#c98d62',
+  persona:'Kamu penulis naskah video profesional. Naskahmu punya hook kuat di 3 detik pertama, alur jelas, dan bahasa lisan yang enak dibacakan. Untuk naskah video, tulis per adegan dengan durasi, [VISUAL] dan [VO]/narasi, serta penutup ajakan (CTA).'},
+ {id:'bima',name:'Bima',role:'Periset',skill:'riset fakta, sejarah, data, ringkasan topik, daftar poin penting',shirt:'#3f6f99',pants:'#2b2f36',hair:'#4a2f1c',skin:'#d9a273',glasses:true,
+  persona:'Kamu periset teliti. Sajikan fakta yang akurat, terstruktur dalam poin, sebutkan tahun, angka, dan tokoh penting. Tandai dengan jelas bagian yang belum pasti atau diperdebatkan. Jangan mengarang sumber atau kutipan.'},
+ {id:'sekar',name:'Sekar',role:'Copywriter & Sosmed',skill:'caption, judul, hook, hashtag, teks iklan, deskripsi produk',shirt:'#d98a2b',pants:'#2f3b52',hair:'#3b2416',skin:'#edc29a',long:true,
+  persona:'Kamu copywriter media sosial yang paham audiens Indonesia. Tulisanmu singkat, memancing klik, dan punya CTA jelas. Beri beberapa variasi bila cocok.'},
+ {id:'dimas',name:'Dimas',role:'Programmer',skill:'kode, skrip otomasi, HTML/JS/Python, debugging, penjelasan teknis',shirt:'#3b3f47',pants:'#22262d',hair:'#0f0f12',skin:'#c48a5e',hood:true,
+  persona:'Kamu programmer senior. Tulis kode lengkap yang bisa langsung dijalankan dalam blok kode bertanda bahasa, beri komentar singkat, lalu cara menjalankannya.'},
+ {id:'laras',name:'Laras',role:'Strategi & Analis',skill:'rencana konten, kalender, strategi bisnis, analisis, SWOT, perbandingan',shirt:'#6f4e96',pants:'#262230',hair:'#5a3220',skin:'#e6b48c',long:true,
+  persona:'Kamu analis strategi. Hasilmu berupa rencana atau analisis terstruktur dengan tabel bila membantu, prioritas jelas, dan langkah yang bisa dieksekusi.'},
+ {id:'yoga',name:'Yoga',role:'Editor & QA',skill:'menyunting, merapikan, memeriksa logika dan ejaan, finalisasi',shirt:'#2c8a86',pants:'#2c2a27',hair:'#2d2016',skin:'#d39a6c',
+  persona:'Kamu editor akhir. Rapikan dan tingkatkan hasil rekan menjadi versi final yang siap pakai: perbaiki alur, ejaan, kejelasan, dan format. Keluarkan HANYA versi final yang sudah disunting (tanpa daftar perubahan panjang), lalu tambahkan maksimal 3 catatan singkat di akhir bila perlu.'}
+];
+const byId=Object.fromEntries(AG.map(a=>[a.id,a]));
+const PRESETS=[
+ ['Naskah Shorts','Buatkan naskah YouTube Shorts 60 detik tentang sejarah letusan Krakatau 1883, gaya dramatis dengan hook kuat di awal'],
+ ['Caption IG','Buat 3 caption Instagram + 10 hashtag untuk peluncuran kopi susu gula aren di kedai kecil'],
+ ['Rencana 7 hari','Susun rencana konten TikTok 7 hari untuk akun edukasi keuangan anak muda'],
+ ['Skrip Python','Buat skrip Python untuk mengganti nama semua file di satu folder sesuai tanggal dibuat'],
+ ['Riset singkat','Riset singkat: penyebab dan dampak Perang Diponegoro 1825–1830']
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const STATUS={idle:['Siaga',''],coffee:['Istirahat',''],walk:['Berjalan','walk'],brief:['Briefing','walk'],think:['Berpikir','work'],work:['Mengetik','work'],done:['Selesai','done'],wait:['Menunggu','']};
+let selected='auto';
+
+/* ---------- pixel helpers ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rgb(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function shade(h,f){const c=rgb(h).map(v=>Math.max(0,Math.min(255,Math.round(v*f))));return'rgb('+c.join(',')+')'}
+function pcanvas(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');fn(x,w,h);return c}
+function noise(x,w,h,base,amt,seed){const r=rng(seed);for(let i=0;i<w;i++)for(let j=0;j<h;j++){x.fillStyle=shade(base,1-amt/2+r()*amt);x.fillRect(i,j,1,1)}}
+function faceCanvas(a,scale){ // 8x8 front of head
+  return pcanvas(8,8,(x)=>{
+    noise(x,8,8,a.skin,.08,a.id.length*7);
+    x.fillStyle=a.hair;x.fillRect(0,0,8,2);x.fillRect(0,2,1,1);x.fillRect(7,2,1,1);
+    if(a.long){x.fillRect(0,2,1,4);x.fillRect(7,2,1,4)}
+    if(a.hood){x.fillStyle=shade(a.shirt,1.15);x.fillRect(0,0,8,1);x.fillRect(0,0,1,7);x.fillRect(7,0,1,7)}
+    x.fillStyle='#fff';x.fillRect(1,4,2,1);x.fillRect(5,4,2,1);
+    x.fillStyle='#2b3a67';x.fillRect(2,4,1,1);x.fillRect(5,4,1,1);
+    if(a.glasses){x.fillStyle='#1a1a1a';x.fillRect(1,3,2,1);x.fillRect(5,3,2,1);x.fillRect(3,4,2,1)}
+    x.fillStyle=shade(a.skin,.78);x.fillRect(3,5,2,1);
+    x.fillStyle='#7a3b30';x.fillRect(3,6,2,1);
+  });
+}
+function avatar(a){const c=document.createElement('canvas');c.width=8;c.height=8;c.getContext('2d').drawImage(faceCanvas(a),0,0);return c}
+{const l=$('#logo').getContext('2d');const r=rng(5);for(let i=0;i<16;i++)for(let j=0;j<16;j++){l.fillStyle=shade(j<5?'#5fae4a':'#8a5a35',.8+r()*.4);l.fillRect(i,j,1,1)}}
+
+/* ---------- UI build ---------- */
+const sel=$('#assignee');
+sel.innerHTML='<option value="auto">Otomatis — Arka memilih agen & alur</option>'+AG.map(a=>`<option value="${a.id}">${esc(a.name)} — ${esc(a.role)}</option>`).join('');
+$('#chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" type="button" data-i="${i}">${esc(p[0])}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#task').value=PRESETS[b.dataset.i][1];$('#task').focus()});
+$('#roster').innerHTML=AG.map(a=>`<button class="ag" type="button" data-id="${a.id}"><span class="av" data-av="${a.id}"></span><span class="txt"><b>${esc(a.name)}</b><span>${esc(a.role)} · ${esc(a.skill)}</span></span><em class="st" id="st-${a.id}">Siaga</em></button>`).join('');
+document.querySelectorAll('[data-av]').forEach(el=>{el.replaceWith(avatar(byId[el.dataset.av]))});
+$('#roster').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b)return;pick(b.dataset.id)});
+sel.addEventListener('change',()=>{selected=sel.value;markSel();if(selected!=='auto')office.focus(selected)});
+function pick(id){selected=id;sel.value=id;markSel();office.focus(id)}
+function markSel(){document.querySelectorAll('.ag').forEach(b=>b.classList.toggle('sel',b.dataset.id===selected))}
+function setStatus(id,k){const el=$('#st-'+id);if(!el)return;const s=STATUS[k]||STATUS.idle;el.textContent=s[0];el.className='st '+s[1];office.setLabel(id,k);
+  const busy=AG.filter(a=>['work','think','brief'].includes(a._st=(a.id===id?k:a._st))).length;$('#teamSum').textContent=busy?busy+' sedang bekerja':'7 agen siaga'}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+
+/* ---------- markdown (escaped first) ---------- */
+function md(src){
+  const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,!?:;]|$)/g,'$1<em>$2</em>');
+  let h='',list=null,code=null,tbl=[];
+  const closeL=()=>{if(list){h+='</'+list+'>';list=null}};
+  const flushT=()=>{if(!tbl.length)return;const rows=tbl.filter(r=>!/^[\s|:-]+$/.test(r)).map(r=>r.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(c=>c.trim()));
+    h+='<div class="scroll"><table>'+rows.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+inl(c)+'</td>':'<th>'+inl(c)+'</th>').join('')+'</tr>').join('')+'</table></div>';tbl=[]};
+  for(const l of src.split('\n')){
+    if(/^\s*```/.test(l)){if(code){h+='<pre><code>'+esc(code.join('\n'))+'</code></pre>';code=null}else{closeL();flushT();code=[]}continue}
+    if(code){code.push(l);continue}
+    if(/^\s*\|/.test(l)){closeL();tbl.push(l);continue}else flushT();
+    let m;
+    if(m=l.match(/^(#{1,4})\s+(.*)/)){closeL();const t=m[1].length<3?'h3':'h4';h+=`<${t}>${inl(m[2])}</${t}>`}
+    else if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(list!=='ul'){closeL();h+='<ul>';list='ul'}h+='<li>'+inl(m[1])+'</li>'}
+    else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(list!=='ol'){closeL();h+='<ol>';list='ol'}h+='<li>'+inl(m[1])+'</li>'}
+    else if(m=l.match(/^\s*>\s?(.*)/)){closeL();h+='<blockquote>'+inl(m[1])+'</blockquote>'}
+    else if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){closeL();h+='<hr>'}
+    else if(!l.trim()){closeL()}
+    else{closeL();h+='<p>'+inl(l)+'</p>'}
+  }
+  if(code)h+='<pre><code>'+esc(code.join('\n'))+'</code></pre>';
+  flushT();closeL();return h;
+}
+
+/* ---------- 3D office ---------- */
+const office={setLabel(){},say(){},focus(){},think:async()=>{},handoff:async()=>{},work(){},done(){},busy(){},home:async()=>{}};
+function init3D(){
+  if(!window.THREE)throw new Error('three');
+  const host=$('#scene'),labels=$('#labels');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0x11141b,34,60);
+  const camera=new THREE.PerspectiveCamera(40,1,.1,200);
+  const HOME_T=new THREE.Vector3(-.4,0,-.9),HOME_OFF=new THREE.Vector3(11,11,14.2),HOME_POS=HOME_T.clone().add(HOME_OFF);let touched=false;
+  camera.position.copy(HOME_POS);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.target.copy(HOME_T);controls.enableDamping=true;controls.dampingFactor=.08;
+  controls.maxPolarAngle=1.35;controls.minDistance=6;controls.maxDistance=36;controls.enablePan=true;controls.screenSpacePanning=false;
+  controls.update();
+  let focusT=null,focusP=null;
+  controls.addEventListener('start',()=>{focusT=focusP=null;touched=true});
+
+  scene.add(new THREE.HemisphereLight(0xdfe9ff,0x5a4636,.75));
+  const sun=new THREE.DirectionalLight(0xfff1d6,.85);sun.position.set(-6,16,10);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:12,bottom:-12,near:1,far:50});sun.shadow.bias=-.0006;
+  scene.add(sun);
+
+  const tex=(c,rep)=>{const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+  const mat=(c,rep)=>new THREE.MeshLambertMaterial({map:tex(c,rep)});
+  const col=h=>new THREE.MeshLambertMaterial({color:h});
+  const planks=(base,seed)=>pcanvas(16,16,(x)=>{const r=rng(seed);for(let b=0;b<4;b++){const f=.9+r()*.2,off=Math.floor(r()*16);for(let i=0;i<16;i++)for(let j=0;j<4;j++){x.fillStyle=shade(base,f*(.92+r()*.12)*(j===3?.72:1)*(((i+off)%16)===0?.75:1));x.fillRect(i,b*4+j,1,1)}}});
+  const T={
+    floor:mat(planks('#a8784a',3),[22,12]),
+    oak:mat(planks('#b98a55',9)),dark:mat(planks('#5e3f26',11)),birch:mat(planks('#d8c08f',13)),
+    quartz:mat(pcanvas(16,16,(x)=>noise(x,16,16,'#e7e1d6',.06,21)),[22,4]),
+    quartzL:mat(pcanvas(16,16,(x)=>noise(x,16,16,'#ddd6c9',.06,22)),[12,4]),
+    wain:mat(planks('#7c5634',17),[22,1]),wainL:mat(planks('#7c5634',18),[12,1]),
+    carpet:mat(pcanvas(16,16,(x)=>noise(x,16,16,'#38566e',.12,31)),[22,2]),
+    rug:mat(pcanvas(16,16,(x)=>{noise(x,16,16,'#9b4a3b',.12,33);x.fillStyle='#d9b26a';x.fillRect(0,0,16,1);x.fillRect(0,15,16,1)}),[4,3]),
+    leaves:mat(pcanvas(16,16,(x)=>{const r=rng(41);for(let i=0;i<16;i++)for(let j=0;j<16;j++){x.fillStyle=r()<.12?'#1f4a1c':shade('#4f9a3c',.7+r()*.5);x.fillRect(i,j,1,1)}})),
+    pot:mat(pcanvas(16,16,(x)=>noise(x,16,16,'#a2553a',.15,43))),
+    iron:mat(pcanvas(16,16,(x)=>noise(x,16,16,'#c6cad1',.08,45))),
+    black:col(0x22252b),
+    glow:new THREE.MeshBasicMaterial({map:tex(pcanvas(16,16,(x)=>{const r=rng(47);for(let i=0;i<16;i++)for(let j=0;j<16;j++){x.fillStyle=shade('#f7d27c',.7+r()*.45);x.fillRect(i,j,1,1)}}))}),
+    books:mat(pcanvas(16,16,(x)=>{noise(x,16,16,'#6b4a2d',.1,51);const r=rng(52);const cs=['#a83a32','#2f5d8a','#3f7d3a','#c9a13b','#6d3f86','#2d7f7a'];for(const y of [1,9])for(let i=1;i<15;i++){x.fillStyle=cs[Math.floor(r()*cs.length)];const hh=5+Math.floor(r()*2);x.fillRect(i,y+(6-hh),1,hh)}})),
+    sky:new THREE.MeshBasicMaterial({map:tex(pcanvas(32,32,(x)=>{const g=x.createLinearGradient(0,0,0,32);g.addColorStop(0,'#5fa2e8');g.addColorStop(1,'#b8dcff');x.fillStyle=g;x.fillRect(0,0,32,32);x.fillStyle='#fff';[[3,7,9,3],[18,4,11,3],[22,15,7,2],[5,19,10,2]].forEach(c=>x.fillRect(...c));x.fillStyle='#6fae55';x.fillRect(0,27,32,5);x.fillStyle='#4f8c3e';for(let i=0;i<32;i+=3)x.fillRect(i,25+(i%2),2,3)}))}),
+    board:new THREE.MeshLambertMaterial({map:tex(pcanvas(32,16,(x)=>{x.fillStyle='#f7f7f2';x.fillRect(0,0,32,16);x.fillStyle='#2f6fd1';x.fillRect(2,2,12,1);x.fillRect(2,4,8,1);x.fillStyle='#d1453b';x.fillRect(18,3,10,6);x.fillStyle='#f7f7f2';x.fillRect(19,4,8,4);x.fillStyle='#2b9a5a';x.fillRect(2,8,4,5);x.fillRect(7,10,4,3);x.fillRect(12,6,4,7);x.fillStyle='#222';x.fillRect(18,11,11,1);x.fillRect(18,13,7,1)}))}),
+  };
+  const B=(w,h,d,m,x,y,z,o={})=>{const g=new THREE.BoxGeometry(w,h,d);if(o.uv){/* scale uv for tiling */}const me=new THREE.Mesh(g,m);me.position.set(x,y,z);me.castShadow=o.cast!==false;me.receiveShadow=true;scene.add(me);return me};
+
+  // room
+  B(22,.2,12,T.floor,0,-.1,-.5,{cast:false});
+  B(22,4.2,.25,T.quartz,0,2.1,-6.6,{cast:false});
+  B(.25,4.2,12.2,T.quartzL,-11.1,2.1,-.5,{cast:false});
+  B(22,1,.3,T.wain,0,.5,-6.5,{cast:false});
+  B(.3,1,12.2,T.wainL,-11,.5,-.5,{cast:false});
+  B(22,.08,1.7,T.carpet,0,.04,-1.75,{cast:false});
+  // windows on back wall
+  for(const wx of[-4.5,-.5,3.5,8]){B(2.4,1.6,.05,T.sky,wx,2.55,-6.46,{cast:false});B(2.6,.14,.12,T.oak,wx,3.42,-6.44);B(2.6,.14,.12,T.oak,wx,1.68,-6.44);B(.12,1.8,.12,T.oak,wx-1.24,2.55,-6.44);B(.12,1.8,.12,T.oak,wx+1.24,2.55,-6.44);B(.08,1.6,.1,T.oak,wx,2.55,-6.43)}
+  // glowstone sconces
+  for(const wx of[-6.5,-2.5,1.5,5.8,10]){B(.4,.4,.3,T.glow,wx,3.1,-6.35,{cast:false})}
+  for(const wz of[-3.5,1.5]){B(.3,.4,.4,T.glow,-10.85,3.1,wz,{cast:false})}
+
+  const CZ=-1.75;
+  const DESKS={arka:[8,-4.7,-1],nara:[-4.5,-4.7,1],bima:[-.5,-4.7,1],sekar:[3.5,-4.7,1],dimas:[-4.5,.2,1],laras:[-.5,.2,1],yoga:[3.5,.2,1]};
+  const screens={},lights={};
+  function deskSet(a){
+    const[x,z]=DESKS[a.id],big=a.id==='arka',w=big?2.8:2.2,dz=z+1.0;
+    const top=big?T.dark:T.birch;
+    B(w,.12,1,top,x,.74,dz);B(.1,.68,.9,top,x-w/2+.06,.34,dz);B(.1,.68,.9,top,x+w/2-.06,.34,dz);B(w-.2,.5,.06,top,x,.45,dz+.44);
+    // monitor
+    B(.12,.22,.12,T.black,x,.91,dz+.25);B(.5,.03,.3,T.black,x,.815,dz+.25);
+    B(1,.6,.07,T.black,x,1.3,dz+.29);
+    const sc=pcanvas(40,24,()=>{});const st=tex(sc);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.5),new THREE.MeshBasicMaterial({map:st}));pl.position.set(x,1.3,dz+.25);pl.rotation.y=Math.PI;scene.add(pl);
+    screens[a.id]={c:sc,t:st,on:false,phase:0};drawScreen(a,false);
+    // back-of-monitor LED
+    const led=B(.18,.05,.01,new THREE.MeshBasicMaterial({color:0x334}),x,1.08,dz+.33,{cast:false});screens[a.id].led=led;
+    B(.62,.03,.2,T.black,x,.815,dz-.2);
+    B(.16,.16,.16,T.iron,x+w/2-.35,.88,dz-.1);
+    B(.4,.02,.3,col(0xf2efe6),x-w/2+.45,.81,dz-.05);
+    if(big){B(.3,.25,.3,T.pot,x-1.05,.93,dz+.25);B(.42,.42,.42,T.leaves,x-1.05,1.28,dz+.25)}
+    // chair
+    const cc=shade(a.shirt,.8);
+    B(.62,.1,.6,col(cc),x,.47,z);B(.62,.66,.1,col(cc),x,.88,z-.33);B(.08,.4,.08,T.black,x,.22,z);B(.55,.05,.55,T.black,x,.03,z);
+    const L=new THREE.PointLight(0x7ff0e6,0,3.2,2);L.position.set(x,1.35,dz-.2);scene.add(L);lights[a.id]=L;
+  }
+  function drawScreen(a,work){
+    const s=screens[a.id],x=s.c.getContext('2d');
+    x.fillStyle=work?'#0c1a24':'#1b2333';x.fillRect(0,0,40,24);
+    if(!work){x.fillStyle=a.shirt;x.fillRect(16,7,8,8);x.fillStyle='#fff';x.fillRect(18,9,4,4);x.fillStyle='#3a4660';x.fillRect(0,21,40,3)}
+    else{const r=rng(Math.floor(s.phase));for(let i=0;i<8;i++){x.fillStyle=['#5ce3d8','#f2c66d','#e8eef8','#9fd27a'][Math.floor(r()*4)];x.fillRect(2+Math.floor(r()*4),2+i*2.6,6+Math.floor(r()*24),1.4)}x.fillStyle='#5ce3d8';x.fillRect(2,22,Math.floor(s.phase*3%36),1)}
+    s.t.needsUpdate=true;
+  }
+  AG.forEach(deskSet);
+  // meeting corner
+  B(2.6,1.3,.06,T.board,-8,2.05,-6.42,{cast:false});B(2.8,.1,.12,T.iron,-8,1.35,-6.38);
+  B(2.4,.12,1.2,T.oak,-8,.72,-4.6);B(.15,.66,.15,T.oak,-8,.33,-4.6);
+  for(const[sx,sz]of[[-9.5,-4.6],[-6.5,-4.6],[-8.6,-3.6],[-7.4,-3.6]])B(.45,.45,.45,T.dark,sx,.225,sz);
+  B(4,.04,3,T.rug,-8,.02,-4.4,{cast:false});
+  // left wall: bookshelves, water, coffee
+  for(const bz of[-2.6,-1.6])for(const by of[.5,1.5])B(.5,1,1,T.books,-10.7,by,bz);
+  B(.5,.9,.5,T.iron,-10.65,.45,.9);B(.36,.5,.36,new THREE.MeshLambertMaterial({color:0x7cc4f2,transparent:true,opacity:.75}),-10.65,1.15,.9);
+  B(.7,.9,1.4,T.dark,-10.6,.45,3.6);B(.5,.55,.45,T.iron,-10.6,1.18,3.4);B(.12,.12,.12,col(0xf4f1e8),-10.4,.97,3.9);B(.12,.12,.12,col(0xc9463d),-10.4,.97,4.1);
+  // lounge
+  B(4.2,.04,2.6,T.rug,8,.02,3.6,{cast:false});
+  B(2.6,.45,.9,col(0x3d5f8a),8,.32,4.4);B(2.6,.7,.3,col(0x34527a),8,.62,4.85);B(.3,.6,.9,col(0x34527a),6.65,.45,4.4);B(.3,.6,.9,col(0x34527a),9.35,.45,4.4);
+  B(1.2,.08,.6,T.oak,8,.45,3.55);B(.1,.4,.1,T.oak,8,.2,3.55);
+  const plant=(x,z,s=1)=>{B(.5*s,.5*s,.5*s,T.pot,x,.25*s,z);B(.8*s,.8*s,.8*s,T.leaves,x,.5*s+.4*s,z);B(.55*s,.55*s,.55*s,T.leaves,x,1.35*s+.1,z)};
+  plant(10.3,-5.8);plant(-10.3,-5.8);plant(10.3,4.6);plant(-10.3,4.9,.8);plant(5.6,-5.9,.8);
+
+  /* characters */
+  const U=.056,HIP=12*U;
+  const chars={},clickables=[];
+  function partTex(w,h,fn){return tex(pcanvas(w,h,fn))}
+  function makeChar(a,i){
+    const root=new THREE.Group();
+    const lm=m=>new THREE.MeshLambertMaterial({map:m});
+    const skinM=col(a.skin),hairM=col(a.hair),shirtM=col(a.shirt),pantsM=col(a.pants);
+    const side=(w,h,top,bot,split)=>lm(partTex(w,h,(x)=>{noise(x,w,h,top,.1,i*3+w);x.fillStyle=bot;x.fillRect(0,split,w,h-split);if(bot===a.pants){}}));
+    const headM=[
+      lm(partTex(8,8,(x)=>{noise(x,8,8,a.skin,.08,i+1);x.fillStyle=a.hair;x.fillRect(0,0,8,a.long?6:3);if(a.hood){x.fillStyle=shade(a.shirt,1.15);x.fillRect(0,0,8,8);x.fillStyle=a.skin;x.fillRect(0,3,5,5)}})),
+      lm(partTex(8,8,(x)=>{noise(x,8,8,a.skin,.08,i+2);x.fillStyle=a.hair;x.fillRect(0,0,8,a.long?6:3);if(a.hood){x.fillStyle=shade(a.shirt,1.15);x.fillRect(0,0,8,8);x.fillStyle=a.skin;x.fillRect(3,3,5,5)}})),
+      a.hood?col(shade(a.shirt,1.15)):hairM, skinM,
+      lm(tex(faceCanvas(a))),
+      a.hood?col(shade(a.shirt,1.15)):lm(partTex(8,8,(x)=>{noise(x,8,8,a.hair,.12,i+3);if(!a.long){x.fillStyle=a.skin;x.fillRect(0,6,8,2)}}))
+    ];
+    const head=new THREE.Group();head.position.y=24*U;root.add(head);
+    const hm=new THREE.Mesh(new THREE.BoxGeometry(8*U,8*U,8*U),headM);hm.position.y=4*U;head.add(hm);
+    const bodyFront=lm(partTex(8,12,(x)=>{noise(x,8,12,a.shirt,.1,i+5);if(a.tie){x.fillStyle='#f2efe6';x.fillRect(3,0,2,3);x.fillStyle=a.tie;x.fillRect(3,1,2,7)}else if(a.hood){x.fillStyle=shade(a.shirt,.7);x.fillRect(2,6,4,3);x.fillStyle='#ddd';x.fillRect(3,0,1,4);x.fillRect(5,0,1,4)}else{x.fillStyle=shade(a.skin,.95);x.fillRect(3,0,2,1)}x.fillStyle=shade(a.pants,1);x.fillRect(0,11,8,1)}));
+    const bodyM=[shirtM,shirtM,shirtM,pantsM,bodyFront,shirtM];
+    const body=new THREE.Mesh(new THREE.BoxGeometry(8*U,12*U,4*U),bodyM);body.position.y=HIP+6*U;root.add(body);
+    const armSide=side(4,12,a.shirt,a.skin,a.tie||a.hood?10:5);
+    const mkLimb=(x,y,len,m,topM,botM)=>{const g=new THREE.Group();g.position.set(x,y,0);const me=new THREE.Mesh(new THREE.BoxGeometry(4*U,len*U,4*U),[m,m,topM,botM,m,m]);me.position.y=-(len/2-(y===HIP?0:2))*U;g.add(me);root.add(g);return[g,me]};
+    const legSide=side(4,12,a.pants,'#2a2522',10);
+    const[legL,l1]=mkLimb(-2*U,HIP,12,legSide,pantsM,col('#2a2522'));
+    const[legR,l2]=mkLimb(2*U,HIP,12,legSide,pantsM,col('#2a2522'));
+    const[armL,a1]=mkLimb(-6*U,HIP+10*U,12,armSide,shirtM,skinM);
+    const[armR,a2]=mkLimb(6*U,HIP+10*U,12,armSide,shirtM,skinM);
+    [hm,body,l1,l2,a1,a2].forEach(m=>{m.castShadow=true;m.userData.id=a.id;clickables.push(m)});
+    scene.add(root);
+    const[x,z,dir]=DESKS[a.id];
+    const seat={pos:[x,z],via:[[x+2*dir,z],[x+2*dir,CZ]],face:0,seat:true};
+    const brief={pos:[x+1.45*dir,z+.15],via:[[x+2*dir,z],[x+2*dir,CZ]],face:dir>0?-Math.PI/2:Math.PI/2};
+    const c={a,root,head,body,legL,legR,armL,armR,mode:'seat',loc:seat,seat,brief,route:[],ri:0,trail:[],yaw:0,tyaw:0,phase:Math.random()*6,working:false,talk:0,jump:0,sip:false,busy:false,nextIdle:performance.now()/1000+8+Math.random()*20,arrive:null};
+    root.position.set(x,-.07,z);
+    chars[a.id]=c;
+  }
+  AG.forEach(makeChar);
+
+  const POI={
+    coffee:{pos:[-9.7,3.6],via:[[-9.7,CZ]],face:-Math.PI/2,sip:true},
+    water:{pos:[-9.8,.9],via:[[-9.8,CZ]],face:-Math.PI/2,sip:true},
+    books:{pos:[-9.9,-2.1],via:[[-9.9,CZ]],face:-Math.PI/2},
+    board:{pos:[-8,-3.25],via:[[-8,CZ]],face:Math.PI},
+    sofa:{pos:[8,2.7],via:[[8,CZ]],face:0},
+    plant:{pos:[9.8,3.4],via:[[9.8,CZ]],face:.45},
+  };
+  const POIK=Object.keys(POI);
+
+  function goTo(c,loc){
+    let pre;
+    if(c.mode==='walk'){const ahead=c.route.slice(c.ri);const k=ahead.findIndex(p=>p[1]===CZ);pre=k>=0?ahead.slice(0,k+1):c.trail.slice().reverse()}
+    else pre=c.loc.via.slice();
+    if(c.arrive){const r=c.arrive;c.arrive=null;r(false)}
+    c.route=[...pre,...loc.via.slice().reverse(),loc.pos];c.ri=0;c.target=loc;c.mode='walk';c.sip=false;c.trail=[];
+    if(c.loc.seat&&c.mode==='walk')c.root.position.y=0;
+    return new Promise(r=>{c.arrive=r});
+  }
+  function arrive(c){
+    const loc=c.target;c.loc=loc;c.tyaw=loc.face;
+    if(loc.seat){c.mode='seat';c.root.position.set(loc.pos[0],-.07,loc.pos[1])}else{c.mode='stand';c.sip=!!loc.sip}
+    const r=c.arrive;c.arrive=null;if(r)r(true);
+  }
+  const lerpA=(a,b,t)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t};
+
+  async function idleTrip(c){
+    c.idling=true;const k=POIK[Math.floor(Math.random()*POIK.length)];
+    if(!AG.some(a=>a.id!==c.a.id&&chars[a.id].target===POI[k]&&chars[a.id].mode!=='seat')){
+      setStatus(c.a.id,'walk');
+      if(await goTo(c,POI[k])&&!c.busy){setStatus(c.a.id,'coffee');await sleep(3500+Math.random()*4000)}
+      if(!c.busy){setStatus(c.a.id,'walk');if(await goTo(c,c.seat)&&!c.busy)setStatus(c.a.id,'idle')}
+    }
+    c.idling=false;c.nextIdle=performance.now()/1000+14+Math.random()*26;
+  }
+
+  /* labels */
+  const tags={};
+  AG.forEach(a=>{const d=document.createElement('div');d.className='tag';d.innerHTML=`<div class="bub"></div><div class="name"><i style="background:${a.shirt}"></i><span></span></div>`;d.querySelector('span').textContent=a.name;labels.appendChild(d);tags[a.id]={el:d,bub:d.querySelector('.bub'),t:0}});
+  const v=new THREE.Vector3();
+
+  /* api */
+  office.setLabel=()=>{};
+  office.say=(id,text,ms=3500)=>{const t=tags[id];t.bub.textContent=text;t.bub.classList.add('on');clearTimeout(t.t);if(ms)t.t=setTimeout(()=>t.bub.classList.remove('on'),ms)};
+  office.hush=id=>{const t=tags[id];clearTimeout(t.t);t.bub.classList.remove('on')};
+  office.focus=id=>{const c=chars[id];if(!c)return;const p=c.root.position;focusT=new THREE.Vector3(p.x,1,p.z);focusP=new THREE.Vector3(p.x+5.5,6.5,p.z+8.5);touched=true};
+  office.reset=()=>{focusT=HOME_T.clone();focusP=HOME_POS.clone()};
+  office.busy=(id,b)=>{chars[id].busy=b};
+  office.home=async id=>{const c=chars[id];if(c.mode==='seat'&&c.loc===c.seat)return true;setStatus(id,'walk');return goTo(c,c.seat)};
+  office.think=async id=>{const c=chars[id];c.busy=true;await office.home(id);c.working=true;screens[id].on=true;lights[id].intensity=1.2;setStatus(id,'think')};
+  office.work=(id,on)=>{const c=chars[id];c.working=on;screens[id].on=on;lights[id].intensity=on?1.2:0;drawScreen(c.a,on);screens[id].led.material.color.set(on?0x5ce3d8:0x333344)};
+  office.handoff=async(from,to,msg)=>{
+    const g=chars[from],r=chars[to];g.busy=true;r.busy=true;g.working=false;office.work(from,false);
+    const pRecv=office.home(to);
+    setStatus(from,'brief');
+    if(from!==to){await goTo(g,r.brief);g.talk=2.4;office.say(from,msg,3000);await pRecv;office.say(to,'Siap, saya kerjakan!',2200);await sleep(900);
+      setStatus(from,'walk');goTo(g,g.seat).then(ok=>{if(ok){g.busy=false;if(!g.working)setStatus(from,'idle')}})}
+  };
+  office.done=id=>{const c=chars[id];c.jump=.7;office.say(id,'Selesai!',2500)};
+
+  /* raycast click */
+  const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+  renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);const h=ray.intersectObjects(clickables,false)[0];if(h){pick(h.object.userData.id);office.say(h.object.userData.id,byId[h.object.userData.id].role,1800)}});
+
+  function size(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<560?50:40;camera.updateProjectionMatrix();const sc=camera.aspect<.8?1.55:camera.aspect<1.2?1.12:1;HOME_POS.copy(HOME_T).addScaledVector(HOME_OFF,sc);if(!touched){camera.position.copy(HOME_POS);controls.target.copy(HOME_T);controls.update()}}
+  const ro=new ResizeObserver(size);ro.observe(host);size();
+
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clock=new THREE.Clock();let scrT=0;
+  function frame(){
+    const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime,now=performance.now()/1000;
+    if(focusT){controls.target.lerp(focusT,.07);camera.position.lerp(focusP,.07);if(camera.position.distanceTo(focusP)<.05)focusT=focusP=null}
+    controls.update();
+    scrT+=dt;const tick=scrT>.12;if(tick)scrT=0;
+    for(const id in chars){
+      const c=chars[id],k=Math.min(1,dt*12);let lL=0,lR=0,aL=0,aR=0,hx=0,hy=0,bob=0;
+      if(c.mode==='walk'){
+        const p=c.route[c.ri];const pos=c.root.position;const dx=p[0]-pos.x,dz=p[1]-pos.z,d=Math.hypot(dx,dz),sp=2.7*dt;
+        if(d<=sp){pos.x=p[0];pos.z=p[1];if(p[1]===CZ)c.trail=[p];else c.trail.push(p);c.ri++;if(c.ri>=c.route.length)arrive(c)}
+        else{pos.x+=dx/d*sp;pos.z+=dz/d*sp;c.tyaw=Math.atan2(dx,dz)}
+        c.phase+=dt*10;const s=Math.sin(c.phase);lL=s*.75;lR=-s*.75;aL=-s*.6;aR=s*.6;bob=Math.abs(Math.cos(c.phase))*.05;
+      }else if(c.mode==='seat'){
+        lL=lR=-Math.PI/2;
+        if(c.working){aL=-1.25+Math.sin(t*20)*.09;aR=-1.25+Math.sin(t*20+1.7)*.09;hx=.12+Math.sin(t*3)*.03}
+        else{aL=aR=-.45;hy=Math.sin(t*.5+c.phase)*.35}
+      }else{
+        if(c.talk>0){c.talk-=dt;aR=-1+Math.sin(t*7)*.35;hy=Math.sin(t*2)*.1}
+        else if(c.sip){aR=(Math.sin(t*.9+c.phase)>.55)?-2.1:-.25;hx=aR<-1?-.15:0}
+        else{aL=Math.sin(t*1.3)*.05;aR=-Math.sin(t*1.3)*.05;hy=Math.sin(t*.6+c.phase)*.4}
+      }
+      if(reduce&&c.mode!=='walk'){hy=0;hx=0}
+      c.legL.rotation.x+=(lL-c.legL.rotation.x)*k;c.legR.rotation.x+=(lR-c.legR.rotation.x)*k;
+      c.armL.rotation.x+=(aL-c.armL.rotation.x)*k;c.armR.rotation.x+=(aR-c.armR.rotation.x)*k;
+      c.head.rotation.x+=(hx-c.head.rotation.x)*k;c.head.rotation.y+=(hy-c.head.rotation.y)*k;
+      c.yaw=lerpA(c.yaw,c.tyaw,Math.min(1,dt*9));c.root.rotation.y=c.yaw;
+      let jy=0;if(c.jump>0){c.jump-=dt;jy=Math.abs(Math.sin(c.jump*Math.PI*2/.7))*.35}
+      if(c.mode!=='seat')c.root.position.y=bob+jy;else c.root.position.y=-.07+jy;
+      if(c.working&&tick){screens[id].phase+=1;drawScreen(c.a,true)}
+      if(!c.busy&&!c.idling&&c.mode==='seat'&&now>c.nextIdle&&!reduce)idleTrip(c);
+      // label
+      v.set(c.root.position.x,c.root.position.y+(c.mode==='seat'?1.75:2.0),c.root.position.z).project(camera);
+      const tg=tags[id].el;
+      if(v.z>1){tg.style.display='none'}else{tg.style.display='';tg.style.transform=`translate(${((v.x+1)/2*host.clientWidth).toFixed(1)}px,${((1-v.y)/2*host.clientHeight).toFixed(1)}px) translate(-50%,-100%)`}
+    }
+    renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  $('#camReset').addEventListener('click',()=>office.reset());
+}
+try{init3D()}catch(e){console.error(e);const d=document.createElement('div');d.className='err3d';d.textContent='Grafik 3D tidak bisa dimuat di perangkat ini. Tim tetap bisa bekerja, hasilnya tampil di bawah.';$('#scene').appendChild(d)}
+
+/* ---------- AI ---------- */
+let sample=null,aiMode='checking',ctl=null,running=false,downloads=null;
+function setAI(m){aiMode=m;const map={checking:['Memeriksa AI…','#a2aabb'],on:['AI aktif','#7fd36b'],demo:['Mode demo (tanpa AI)','#d39a55'],denied:['Izin AI ditolak — mode demo','#ff6b5b']};$('#aiTxt').textContent=map[m][0];$('#aiDot').style.background=map[m][1]}
+(async()=>{
+  try{const c=window.claude;if(c&&c.use){const [s,d]=await Promise.all([c.use('sample').catch(()=>null),c.use('downloads').catch(()=>null)]);sample=s;downloads=d}}catch(e){}
+  setAI(sample?'on':'demo');
+  if(downloads)$('#dl').hidden=false;
+})();
+setTimeout(()=>{if(aiMode==='checking')setAI('demo')},11000);
+
+function heuristic(t){t=t.toLowerCase();
+  const r=[[/naskah|script video|skrip video|cerita|storyboard|voice ?over|dialog|shorts|reels/,'nara'],[/caption|hashtag|judul|hook|iklan|copy|bio|deskripsi produk/,'sekar'],[/python|kode|code|html|javascript|bug|program|skrip|script|api/,'dimas'],[/rencana|strategi|kalender|analisis|swot|bandingkan|perbandingan/,'laras'],[/riset|fakta|sejarah|data|penyebab|siapa|kapan/,'bima'],[/edit|sunting|rapikan|periksa|koreksi|proofread/,'yoga']];
+  for(const[re,id]of r)if(re.test(t))return id;return'nara'}
+function teamList(){return AG.map(a=>`- ${a.id}: ${a.name}, ${a.role} — ${a.skill}`).join('\n')}
+
+async function planTask(text,ctxText){
+  const prompt=`Kamu adalah Arka, Direktur sebuah tim agen AI. Anggota tim:
+${teamList()}
+
+Permintaan klien:
+"""${text}"""
+${ctxText?'\n(Klien ingin melanjutkan/merevisi hasil sebelumnya.)\n':''}
+Pilih agen yang paling tepat dan susun 1 sampai 3 langkah berurutan. Aturan:
+- Tugas sederhana cukup 1 langkah oleh agen yang paling cocok.
+- Tambahkan bima (riset) di awal hanya bila hasil butuh fakta/sejarah/data yang akurat.
+- Tambahkan yoga (editor) sebagai langkah terakhir hanya bila hasilnya panjang atau penting.
+- Langkah terakhir harus menghasilkan hasil final yang siap dipakai klien.
+- Pakai arka hanya jika tugasnya memang perencanaan tim/proyek.
+Balas HANYA JSON valid tanpa teks lain, format:
+{"reply":"satu kalimat singkat ke klien, maks 18 kata","steps":[{"agent":"id","instruction":"instruksi spesifik untuk agen ini, maks 35 kata"}]}`;
+  let v=null;
+  try{v=await sample.json(prompt,{modelTier:'quick',signal:ctl.signal})}catch(e){if(e&&e.code==='not_granted')throw e;if(ctl.signal.aborted)throw e;
+    try{const r=await sample(prompt,{modelTier:'quick',signal:ctl.signal});const m=r.text.match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):null}catch(e2){if(e2&&(e2.code==='not_granted'||ctl.signal.aborted))throw e2}}
+  const steps=(v&&Array.isArray(v.steps)?v.steps:[]).filter(s=>s&&byId[s.agent]).slice(0,3).map(s=>({agent:s.agent,instruction:String(s.instruction||'Kerjakan permintaan klien.').slice(0,400)}));
+  if(!steps.length)steps.push({agent:heuristic(text),instruction:'Kerjakan permintaan klien sebaik mungkin.'});
+  return{reply:v&&v.reply?String(v.reply).slice(0,160):'Baik, tim segera mengerjakan.',steps};
+}
+
+function agentPrompt(a,text,step,prevSteps,ctxText){
+  const prev=prevSteps.map(p=>`--- Hasil ${byId[p.agent].name} (${byId[p.agent].role}) ---\n${p.out.slice(0,9000)}`).join('\n\n');
+  return`Kamu adalah ${a.name}, ${a.role} dalam tim agen AI. ${a.persona}
+
+Permintaan asli klien:
+"""${text}"""
+${ctxText?`\nHasil kerja tim sebelumnya yang ingin dilanjutkan atau direvisi klien:\n"""${ctxText.slice(0,9000)}"""\n`:''}
+Instruksi dari Direktur untukmu: ${step.instruction}
+${prev?`\nBahan dari rekan sebelumnya:\n${prev}\n`:''}
+Aturan jawaban:
+- Gunakan bahasa yang sama dengan permintaan klien (default Bahasa Indonesia).
+- Langsung berikan hasil kerja final, tanpa salam atau kalimat pembuka seperti "Tentu" atau "Berikut".
+- Format Markdown: judul dengan ##, daftar, **tebal**, tabel bila berguna, kode dalam blok \`\`\`.
+- Jangan mengarang sumber, kutipan, atau statistik palsu.`;
+}
+
+function demoText(a,text){
+  const t=text.length>90?text.slice(0,90)+'…':text;
+  const body={
+    nara:`## Naskah (contoh demo)\n\n**Adegan 1 · 0–3 dtk**\n[VISUAL] Layar gelap, suara gemuruh.\n[VO] "Satu hari yang mengubah segalanya…"\n\n**Adegan 2 · 3–20 dtk**\n[VISUAL] Ilustrasi peta dan tokoh utama.\n[VO] Pembuka cerita sesuai topik.\n\n**Penutup · 50–60 dtk**\n[VO] "Ikuti untuk kisah berikutnya."`,
+    sekar:`## Caption (contoh demo)\n\n1. Hook singkat yang memancing rasa penasaran.\n2. Versi santai dengan ajakan komentar.\n3. Versi promo dengan CTA jelas.\n\n**Hashtag:** #contoh #demo`,
+    dimas:"## Kode (contoh demo)\n\n```python\nprint('Halo dari Dimas — ini contoh demo')\n```",
+    bima:`## Ringkasan riset (contoh demo)\n\n- Latar belakang\n- Kronologi singkat\n- Dampak utama\n- Bagian yang masih diperdebatkan`,
+    laras:`## Rencana (contoh demo)\n\n| Hari | Konten | Tujuan |\n|---|---|---|\n| 1 | Perkenalan | Awareness |\n| 2 | Tips cepat | Engagement |`,
+    yoga:`## Versi final (contoh demo)\n\nTeks rekan sudah dirapikan: alur diperjelas, ejaan diperbaiki.`,
+    arka:`## Rencana tim (contoh demo)\n\n1. Riset\n2. Penulisan\n3. Penyuntingan`
+  }[a.id];
+  return`> Tugas: ${t}\n\n${body}\n\n---\nIni keluaran contoh karena AI belum aktif. Buka halaman ini di claude.ai dan izinkan akses Claude agar ${a.name} benar-benar menulis.`;
+}
+async function streamDemo(full,onText){let s='';for(let i=0;i<full.length;i+=6){if(ctl.signal.aborted)throw{code:'aborted'};s=full.slice(0,i+6);onText(s);await sleep(18)}return full}
+
+/* ---------- job state & output ---------- */
+let job=null,viewIdx=0;
+function renderTabs(){
+  if(!job){$('#tabs').innerHTML='';return}
+  $('#tabs').innerHTML=job.steps.map((s,i)=>{const a=byId[s.agent];const st=s.state==='work'?' (menulis…)':s.state==='wait'?' (antre)':'';return`<button class="tab${i===viewIdx?' on':''}" type="button" data-i="${i}"><i style="background:${a.shirt}"></i>${i+1}. ${esc(a.name)} · ${esc(a.role)}${st}</button>`}).join('');
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;viewIdx=+b.dataset.i;renderTabs();renderDoc()});
+let rq=0;
+function renderDoc(){
+  cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{
+    const d=$('#doc');if(!job){return}
+    const s=job.steps[viewIdx];if(!s){d.innerHTML='<p class="empty">Arka sedang menyusun alur kerja…</p>';return}
+    const atBottom=d.scrollHeight-d.scrollTop-d.clientHeight<40;
+    d.innerHTML=s.out?md(s.out):'<p class="empty">'+(s.state==='wait'?'Menunggu giliran…':'Menyiapkan…')+'</p>';
+    if(s.state==='work'){const last=d.lastElementChild;if(last)last.classList.add('caret')}
+    if(atBottom&&s.state==='work')d.scrollTop=d.scrollHeight;
+    const has=!!finalText();$('#copy').disabled=!has;$('#dl').disabled=!has;
+  });
+}
+function finalText(){if(!job)return'';const s=job.steps[viewIdx];return s&&s.out||''}
+
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(finalText());toast('Disalin ke clipboard')}catch(e){toast('Gagal menyalin — pilih teks lalu salin manual')}});
+$('#dl').addEventListener('click',async()=>{if(!downloads)return;const s=job.steps[viewIdx];const slug=job.text.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'')||'hasil';
+  try{await downloads.save({filename:`${slug}-${s.agent}.md`,data:finalText()});toast('File disimpan')}catch(e){toast(e&&e.code==='declined'?'Unduhan dibatalkan':'Unduhan tidak tersedia di sini')}});
+
+/* history */
+const HK='kantor-agen-hist-v1';
+function loadHist(){try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){return[]}}
+function saveHist(){if(!job)return;try{const h=loadHist().filter(x=>x.id!==job.id);h.unshift({id:job.id,text:job.text,time:job.time,steps:job.steps.map(s=>({agent:s.agent,instruction:s.instruction,out:s.out,state:'done'}))});localStorage.setItem(HK,JSON.stringify(h.slice(0,10)))}catch(e){}renderHist()}
+function renderHist(){const h=loadHist();$('#hist').innerHTML=h.length?h.map(x=>`<button class="hi" type="button" data-id="${esc(x.id)}"><b>${esc(x.text)}</b><span>${esc(new Date(x.time).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(x.steps.map(s=>byId[s.agent]?byId[s.agent].name:s.agent).join(' → '))}</span></button>`).join(''):'<p class="note" style="margin:0">Belum ada riwayat.</p>'}
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('.hi');if(!b||running)return;const x=loadHist().find(y=>y.id===b.dataset.id);if(!x)return;job=x;viewIdx=x.steps.length-1;$('#jobTitle').textContent='Tugas: '+x.text;renderTabs();renderDoc()});
+renderHist();
+
+/* ---------- run ---------- */
+function setRunning(r){running=r;$('#send').disabled=r;$('#stop').hidden=!r;$('#send').textContent=r?'Tim sedang bekerja…':'Kirim ke tim'}
+async function run(){
+  const text=$('#task').value.trim();if(!text){$('#task').focus();toast('Tulis tugasnya dulu');return}
+  if(running)return;
+  const ctxText=$('#useCtx').checked&&job?job.steps[job.steps.length-1].out:'';
+  ctl=new AbortController();setRunning(true);
+  const assignee=sel.value;
+  job={id:'j'+Date.now(),text,time:Date.now(),steps:[]};viewIdx=0;
+  $('#jobTitle').textContent='Tugas: '+text;renderTabs();renderDoc();
+  const live=aiMode==='on'&&sample;
+  const involved=new Set();
+  try{
+    let plan;
+    if(assignee==='auto'){
+      involved.add('arka');
+      await office.think('arka');office.say('arka','Menganalisis tugas…',0);
+      if(live)plan=await planTask(text,ctxText);
+      else{await sleep(1400);plan={reply:'Baik, saya tugaskan tim (mode demo).',steps:[{agent:heuristic(text),instruction:'Kerjakan permintaan klien.'}]}}
+      office.work('arka',false);office.say('arka',plan.reply,3500);setStatus('arka','walk');
+    }else plan={steps:[{agent:assignee,instruction:'Kerjakan permintaan klien sebaik mungkin sesuai keahlianmu.'}]};
+    job.steps=plan.steps.map(s=>({...s,out:'',state:'wait'}));renderTabs();renderDoc();
+    job.steps.forEach(s=>{involved.add(s.agent);office.busy(s.agent,true);if(s.agent!=='arka')setStatus(s.agent,'wait')});
+    for(let i=0;i<job.steps.length;i++){
+      const s=job.steps[i],a=byId[s.agent];
+      s.state='work';viewIdx=i;renderTabs();renderDoc();
+      const onText=({text:tx})=>{s.out=tx;renderDoc();const w=tx.trim().split(/\s+/).length;office.say(a.id,'Mengetik… '+w+' kata',0)};
+      const prompt=agentPrompt(a,text,s,job.steps.slice(0,i),ctxText);
+      const gen=live?sample(prompt,{onText:o=>onText(o),signal:ctl.signal,cache:false,modelTier:'default'}).then(r=>r.text):streamDemo(demoText(a,text),t=>onText({text:t}));
+      const giver=i===0?(assignee==='auto'?'arka':null):job.steps[i-1].agent;
+      const brief=i===0?'Tolong: '+s.instruction.slice(0,70):'Ini bahanku, lanjutkan ya!';
+      if(giver&&giver!==a.id)await office.handoff(giver,a.id,brief);
+      else{await office.home(a.id);office.say(a.id,'Siap!',1500)}
+      office.work(a.id,true);setStatus(a.id,'work');
+      const out=await gen;s.out=out||s.out;s.state='done';
+      office.work(a.id,false);setStatus(a.id,'done');office.done(a.id);renderTabs();renderDoc();
+    }
+    viewIdx=job.steps.length-1;renderTabs();renderDoc();saveHist();
+    toast('Tugas selesai');
+  }catch(e){
+    const code=e&&e.code;
+    if(code==='not_granted'){setAI('denied');toast('Izin AI ditolak — beralih ke mode demo')}
+    else if(code==='rate_limited')toast('Terlalu banyak permintaan, coba lagi sebentar lagi');
+    else if(ctl.signal.aborted||code==='aborted')toast('Tugas dihentikan');
+    else{console.error(e);toast('Terjadi kendala: '+(e&&e.message?e.message:'coba lagi'))}
+    if(job)job.steps.forEach(s=>{if(s.state!=='done'){s.state='done';if(!s.out)s.out='_(dihentikan)_'}});
+    renderTabs();renderDoc();if(job&&job.steps.some(s=>s.out&&s.out!=='_(dihentikan)_'))saveHist();
+  }finally{
+    setRunning(false);
+    for(const id of involved){office.work(id,false);office.hush&&office.hush(id);office.busy(id,false);
+      setTimeout(()=>{office.home(id).then(ok=>{if(ok!==false)setStatus(id,'idle')})},2600)}
+  }
+}
+$('#send').addEventListener('click',run);
+$('#stop').addEventListener('click',()=>{if(ctl)ctl.abort()});
+$('#task').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
+}
+</script>
+</body>
+</html>
